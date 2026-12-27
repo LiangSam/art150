@@ -203,7 +203,7 @@
           const priorityAttr = imgRenderCount <= 2 ? 'fetchpriority="high"' : 'loading="lazy"';
           mediaHtml = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)} - ${escapeHtml(art.artist)}" ${priorityAttr} decoding="async">`;
           if (art.sensitive) {
-            mediaHtml += `<span class="sensitive-mask"><span>敏感画面</span><small>点击查看原图</small></span>`;
+            mediaHtml += `<span class="sensitive-mask"><span>比较生猛，慎点！</span><button type="button" class="sensitive-btn" data-open-idx="${listIdx}">点击查看原图</button></span>`;
           }
         } else {
           mediaHtml = `<div class="placard">
@@ -253,6 +253,7 @@
     catalogEl.querySelectorAll("[data-open-idx]").forEach((el) => {
       el.addEventListener("click", (e) => {
         if (e.target.closest("[data-toggle-seen]")) return;
+        e.stopPropagation();
         openLightbox(Number(el.dataset.openIdx));
       });
       if (el.getAttribute("role") === "button") {

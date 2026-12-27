@@ -608,27 +608,36 @@ dialog::backdrop {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 8px;
   pointer-events: none;
-  background: color-mix(in srgb, var(--bg) 28%, transparent);
+  background: color-mix(in srgb, var(--bg) 32%, transparent);
 }
-.sensitive-mask span {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
-  border: 1px solid var(--border-strong);
-  font-size: 12px;
+.sensitive-mask > span {
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
-  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.8);
 }
-.sensitive-mask small {
-  font-size: 11px;
+:root[data-theme="dark"] .sensitive-mask > span {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.sensitive-btn {
+  pointer-events: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
   color: var(--ink);
-  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
-:root[data-theme="dark"] .sensitive-mask small {
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+.sensitive-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
 }
 
 .card-index {
