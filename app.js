@@ -453,8 +453,17 @@
     lbSeenBtn.setAttribute("aria-pressed", String(seenSet.has(art.id)));
 
     if (hasImg) {
-      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击返回展厅；需要看细节请点右上角放大">`;
+      let lbSrc = art.commons.imageUrl;
+      if (lbSrc.includes("/960px-") && (!art.commons.origWidth || art.commons.origWidth > 1600)) {
+        lbSrc = lbSrc.replace("/960px-", "/1600px-");
+      } else if (art.commons.fullUrl && art.commons.origWidth && art.commons.origWidth <= 1600) {
+        lbSrc = art.commons.fullUrl;
+      }
+      lbMediaWrap.innerHTML = `<img src="${escapeHtml(lbSrc)}" alt="${escapeHtml(art.titleZh)}" title="点击返回展厅；需要看细节请点右上角放大">`;
       const img = lbMediaWrap.querySelector("img");
+      img.addEventListener("error", () => {
+        if (img.src !== art.commons.imageUrl) img.src = art.commons.imageUrl;
+      }, { once: true });
       img.addEventListener("click", (e) => {
         e.stopPropagation();
         if (lbDidDrag) {
