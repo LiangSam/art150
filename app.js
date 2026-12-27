@@ -202,6 +202,9 @@
           imgRenderCount++;
           const priorityAttr = imgRenderCount <= 2 ? 'fetchpriority="high"' : 'loading="lazy"';
           mediaHtml = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)} - ${escapeHtml(art.artist)}" ${priorityAttr} decoding="async">`;
+          if (art.sensitive) {
+            mediaHtml += `<span class="sensitive-mask"><span>敏感画面</span><small>点击查看原图</small></span>`;
+          }
         } else {
           mediaHtml = `<div class="placard">
             <span class="placard-tag">馆藏展签</span>
@@ -216,7 +219,7 @@
           : `<span class="badge-link">版权/未收录</span>`;
 
         html += `<article class="art-card ${isSeen ? "is-seen" : ""}" data-id="${escapeHtml(art.id)}">
-          <div class="card-media" data-open-idx="${listIdx}" role="button" tabindex="0" aria-label="查看《${escapeHtml(art.titleZh)}》大图与详情">
+          <div class="card-media ${art.sensitive && hasImg ? "is-sensitive" : ""}" data-open-idx="${listIdx}" role="button" tabindex="0" aria-label="查看《${escapeHtml(art.titleZh)}》大图与详情">
             ${mediaHtml}
             <span class="card-index">${escapeHtml(art.id)}</span>
             <button type="button" class="card-seen-btn" data-toggle-seen="${escapeHtml(art.id)}" aria-pressed="${isSeen}" aria-label="标记《${escapeHtml(art.titleZh)}》已看/书签" title="标记已看/书签">${bookmarkIconSvg()}</button>

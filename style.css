@@ -592,6 +592,45 @@ dialog::backdrop {
   transform: scale(1.02);
 }
 
+/* Sensitive artwork thumbnail blur (unblurs on click into lightbox) */
+.card-media.is-sensitive img {
+  filter: blur(22px) saturate(0.8);
+  transform: scale(1.06);
+}
+.art-card:hover .card-media.is-sensitive img {
+  filter: blur(20px) saturate(0.85);
+  transform: scale(1.06);
+}
+.sensitive-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 28%, transparent);
+}
+.sensitive-mask span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  backdrop-filter: blur(6px);
+}
+.sensitive-mask small {
+  font-size: 11px;
+  color: var(--ink);
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.7);
+}
+:root[data-theme="dark"] .sensitive-mask small {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
 .card-index {
   position: absolute;
   top: 8px;
