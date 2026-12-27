@@ -15,10 +15,8 @@ python3 -m http.server 8000
 
 打开 <http://localhost:8000> 即可浏览。
 
-## 部署到 Cloudflare Pages
+## 在线访问
 
-本项目为纯静态站点，无需构建命令：
+<https://art150.liangmouyin.com>
 
-- Build command: （留空）
-- Build output directory: `/`
-- 自定义域名：`art150.liangmouyin.com`
+通过 Cloudflare Workers（Static Assets，`wrangler.jsonc`）自动部署。
