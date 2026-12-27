@@ -453,14 +453,19 @@
     lbSeenBtn.setAttribute("aria-pressed", String(seenSet.has(art.id)));
 
     if (hasImg) {
-      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击放大 / 还原；放大后可拖动">`;
+      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击返回展厅；需要看细节请点右上角放大">`;
       const img = lbMediaWrap.querySelector("img");
-      img.addEventListener("click", () => {
+      img.addEventListener("click", (e) => {
+        e.stopPropagation();
         if (lbDidDrag) {
           lbDidDrag = false;
           return;
         }
-        setLightboxZoom(!lbZoomed);
+        if (lbZoomed) {
+          setLightboxZoom(false);
+        } else {
+          lightbox.close();
+        }
       });
       lbZoomBtn.hidden = false;
     } else {
@@ -530,8 +535,16 @@
   function openLightbox(idx) {
     renderLightboxItem(idx);
     if (!lightbox.open) lightbox.showModal();
+    lightbox.focus({ preventScroll: true });
     wakeLightboxChrome();
   }
+
+  // Clicking empty backdrop area around the painting also closes lightbox
+  lbMediaWrap.addEventListener("click", (e) => {
+    if (e.target === lbMediaWrap && !lbZoomed) {
+      lightbox.close();
+    }
+  });
 
   // Events
   themeToggle.addEventListener("click", () => {
@@ -609,9 +622,6 @@
     } else if (e.key === "ArrowRight" && currentLbIndex < currentVisibleList.length - 1) {
       e.preventDefault();
       renderLightboxItem(currentLbIndex + 1);
-    } else if (e.code === "Space" && !e.target.closest("button, a, input")) {
-      e.preventDefault();
-      setLightboxZoom(!lbZoomed);
     } else if (e.key.toLowerCase() === "b") {
       const art = currentVisibleList[currentLbIndex];
       if (art) toggleSeen(art.id);
