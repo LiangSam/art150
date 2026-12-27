@@ -329,12 +329,68 @@
     }
   }
 
+  // Lightbox zoom & drag-to-pan state
+  let lbDidDrag = false;
+  let panState = null;
+
+  function setLightboxZoom(zoomed) {
+    const art = currentVisibleList[currentLbIndex];
+    const img = lbMediaWrap.querySelector("img");
+    if (!art || !img) return;
+    lbStage.classList.toggle("zoomed", zoomed);
+    if (zoomed) {
+      if (art.commons?.fullUrl && img.src !== art.commons.fullUrl) {
+        img.src = art.commons.fullUrl;
+      }
+      requestAnimationFrame(() => {
+        lbStage.scrollLeft = Math.max(0, (lbStage.scrollWidth - lbStage.clientWidth) / 2);
+        lbStage.scrollTop = Math.max(0, (lbStage.scrollHeight - lbStage.clientHeight) / 2);
+      });
+    } else {
+      lbStage.scrollLeft = 0;
+      lbStage.scrollTop = 0;
+    }
+  }
+
+  lbStage.addEventListener("pointerdown", (e) => {
+    if (!lbStage.classList.contains("zoomed")) return;
+    if (e.target.closest("button")) return;
+    if (e.button !== 0) return;
+    lbDidDrag = false;
+    panState = {
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: lbStage.scrollLeft,
+      scrollTop: lbStage.scrollTop,
+    };
+    lbStage.classList.add("is-dragging");
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!panState) return;
+    const dx = e.clientX - panState.startX;
+    const dy = e.clientY - panState.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      lbDidDrag = true;
+    }
+    lbStage.scrollLeft = panState.scrollLeft - dx;
+    lbStage.scrollTop = panState.scrollTop - dy;
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!panState) return;
+    panState = null;
+    lbStage.classList.remove("is-dragging");
+  });
+
   function renderLightboxItem(idx) {
     if (idx < 0 || idx >= currentVisibleList.length) return;
     currentLbIndex = idx;
     const art = currentVisibleList[idx];
     const hasImg = Boolean(art.commons && art.commons.imageUrl);
-    lbStage.classList.remove("zoomed");
+    lbStage.classList.remove("zoomed", "is-dragging");
+    lbStage.scrollLeft = 0;
+    lbStage.scrollTop = 0;
 
     lbIndex.textContent = `${art.id}  ·  ${idx + 1} / ${currentVisibleList.length}`;
     lbTitle.textContent = art.titleZh;
@@ -346,14 +402,14 @@
     lbSeenBtn.setAttribute("aria-pressed", String(seenSet.has(art.id)));
 
     if (hasImg) {
-      const highRes = art.commons.fullUrl || art.commons.imageUrl;
-      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击放大 / 还原">`;
+      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击放大 / 还原；放大后可拖动查看细节">`;
       const img = lbMediaWrap.querySelector("img");
       img.addEventListener("click", () => {
-        const zoomed = lbStage.classList.toggle("zoomed");
-        if (zoomed && img.src !== highRes) {
-          img.src = highRes;
+        if (lbDidDrag) {
+          lbDidDrag = false;
+          return;
         }
+        setLightboxZoom(!lbStage.classList.contains("zoomed"));
       });
       lbZoomBtn.hidden = false;
     } else {
@@ -457,12 +513,7 @@
     if (art) toggleSeen(art.id);
   });
   lbZoomBtn.addEventListener("click", () => {
-    const zoomed = lbStage.classList.toggle("zoomed");
-    const art = currentVisibleList[currentLbIndex];
-    const img = lbMediaWrap.querySelector("img");
-    if (zoomed && img && art?.commons?.fullUrl && img.src !== art.commons.fullUrl) {
-      img.src = art.commons.fullUrl;
-    }
+    setLightboxZoom(!lbStage.classList.contains("zoomed"));
   });
 
   lightbox.addEventListener("keydown", (e) => {
@@ -472,6 +523,9 @@
     } else if (e.key === "ArrowRight" && currentLbIndex < currentVisibleList.length - 1) {
       e.preventDefault();
       renderLightboxItem(currentLbIndex + 1);
+    } else if (e.code === "Space" && !e.target.closest("button, a, input")) {
+      e.preventDefault();
+      setLightboxZoom(!lbStage.classList.contains("zoomed"));
     } else if (e.key.toLowerCase() === "b") {
       const art = currentVisibleList[currentLbIndex];
       if (art) toggleSeen(art.id);

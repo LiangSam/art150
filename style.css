@@ -732,6 +732,11 @@ dialog::backdrop {
   overflow: auto;
   align-items: flex-start;
   justify-content: flex-start;
+  cursor: grab;
+  user-select: none;
+}
+.lb-stage.zoomed.is-dragging {
+  cursor: grabbing;
 }
 .lb-media-wrap {
   display: flex;
@@ -750,6 +755,7 @@ dialog::backdrop {
   border-radius: 3px;
   box-shadow: 0 6px 26px rgba(0, 0, 0, 0.22);
   cursor: zoom-in;
+  -webkit-user-drag: none;
 }
 .lb-stage.zoomed .lb-media-wrap {
   width: auto;
@@ -760,7 +766,10 @@ dialog::backdrop {
 .lb-stage.zoomed .lb-media-wrap img {
   max-width: none;
   max-height: none;
-  cursor: zoom-out;
+  cursor: grab;
+}
+.lb-stage.zoomed.is-dragging .lb-media-wrap img {
+  cursor: grabbing;
 }
 
 .lb-placard {
