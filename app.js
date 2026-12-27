@@ -493,19 +493,34 @@
     lbNext.disabled = idx >= currentVisibleList.length - 1;
   }
 
-  // Immersive auto-hide chrome when idle inside lightbox
+  // Immersive auto-hide chrome when idle inside lightbox (4.5s, paused when hovering controls/meta)
   let idleTimer = null;
+  let hoveringChrome = false;
+  [".lb-topbar", ".lb-meta", ".lb-nav"].forEach((sel) => {
+    lightbox.querySelectorAll(sel).forEach((el) => {
+      el.addEventListener("pointerenter", () => {
+        hoveringChrome = true;
+        lightbox.classList.remove("is-immersive");
+        clearTimeout(idleTimer);
+      });
+      el.addEventListener("pointerleave", () => {
+        hoveringChrome = false;
+        wakeLightboxChrome();
+      });
+    });
+  });
+
   function wakeLightboxChrome() {
     lightbox.classList.remove("is-immersive");
     clearTimeout(idleTimer);
-    if (!lightbox.open) return;
+    if (!lightbox.open || hoveringChrome) return;
     const art = currentVisibleList[currentLbIndex];
-    if (!art?.commons?.imageUrl) return; // keep chrome visible for placard text
+    if (!art?.commons?.imageUrl) return;
     idleTimer = setTimeout(() => {
-      if (lightbox.open && !panState) {
+      if (lightbox.open && !panState && !hoveringChrome) {
         lightbox.classList.add("is-immersive");
       }
-    }, 1800);
+    }, 4500);
   }
   lightbox.addEventListener("pointermove", wakeLightboxChrome);
   lightbox.addEventListener("pointerdown", wakeLightboxChrome);
