@@ -107,10 +107,7 @@
   const lbPrev = document.getElementById("lb-prev");
   const lbNext = document.getElementById("lb-next");
   const lbSeenBtn = document.getElementById("lb-seen-btn");
-  const lbZoomGroup = document.getElementById("lb-zoom-group");
-  const lbZoomOut = document.getElementById("lb-zoom-out");
-  const lbZoomIn = document.getElementById("lb-zoom-in");
-  const lbZoomReset = document.getElementById("lb-zoom-reset");
+  const lbZoomBtn = document.getElementById("lb-zoom-btn");
 
   // Collapsible sidebar state init (desktop)
   if (localStorage.getItem(STORAGE_RAIL) === "1") {
@@ -220,6 +217,9 @@
         .filter(matchesFilter);
       if (matched.length === 0) return;
 
+      const withImages = matched.filter((a) => a.commons && a.commons.imageUrl);
+      const withoutImages = matched.filter((a) => !(a.commons && a.commons.imageUrl));
+
       html += `<section class="chapter-section" id="ch-${ch.chapter}">
         <div class="chapter-heading">
           <div class="chapter-heading-left">
@@ -227,45 +227,72 @@
             <h2>${escapeHtml(ch.title)}</h2>
           </div>
           ${ch.years ? `<span class="ch-years">${escapeHtml(ch.years)}</span>` : ""}
-        </div>
-        <div class="art-grid">`;
+        </div>`;
 
-      matched.forEach((art) => {
-        const listIdx = currentVisibleList.length;
-        currentVisibleList.push(art);
-        const isSeen = seenSet.has(art.id);
-        const hasImg = Boolean(art.commons && art.commons.imageUrl);
-        let mediaHtml = "";
-
-        if (hasImg) {
+      // Pure visual gallery wall (natural aspect ratios, zero occlusion)
+      if (withImages.length > 0) {
+        html += `<div class="art-grid">`;
+        withImages.forEach((art) => {
+          const listIdx = currentVisibleList.length;
+          currentVisibleList.push(art);
+          const isSeen = seenSet.has(art.id);
           imgRenderCount++;
           const priorityAttr = imgRenderCount <= 2 ? 'fetchpriority="high"' : 'loading="lazy"';
-          mediaHtml = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)} - ${escapeHtml(art.artist)}" ${priorityAttr} decoding="async">`;
+          const dimAttrs = art.commons.width && art.commons.height
+            ? `width="${art.commons.width}" height="${art.commons.height}"`
+            : "";
+          let mediaHtml = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)} - ${escapeHtml(art.artist)}" ${dimAttrs} ${priorityAttr} decoding="async">`;
           if (art.sensitive) {
             mediaHtml += `<span class="sensitive-mask"><span>比较生猛，慎点！</span><button type="button" class="sensitive-btn" data-open-idx="${listIdx}">点击查看原图</button></span>`;
           }
-        } else {
-          mediaHtml = `<div class="placard">
-            ${art.year ? `<span class="placard-year">${escapeHtml(art.year)}</span>` : ""}
-            <span class="placard-note">版权受限 · 点开查看链接</span>
-          </div>`;
-        }
 
-        html += `<article class="art-card ${isSeen ? "is-seen" : ""}" data-id="${escapeHtml(art.id)}">
-          <div class="card-media ${art.sensitive && hasImg ? "is-sensitive" : ""}" data-open-idx="${listIdx}" role="button" tabindex="0" aria-label="查看《${escapeHtml(art.titleZh)}》大图与详情">
-            ${mediaHtml}
+          html += `<article class="art-card ${isSeen ? "is-seen" : ""} ${art.panoramic ? "is-panoramic" : ""}" data-id="${escapeHtml(art.id)}">
+            <div class="card-media ${art.sensitive ? "is-sensitive" : ""}" data-open-idx="${listIdx}" role="button" tabindex="0" aria-label="查看《${escapeHtml(art.titleZh)}》大图与详情">
+              ${mediaHtml}
+            </div>
+            <div class="card-body">
+              <div class="card-title-row">
+                <div class="card-title-main">
+                  <span class="card-index">${escapeHtml(art.id)}</span>
+                  <h3 class="art-title"><button type="button" class="art-title-btn" data-open-idx="${listIdx}">${escapeHtml(art.titleZh)}</button></h3>
+                </div>
+                <button type="button" class="card-seen-btn" data-toggle-seen="${escapeHtml(art.id)}" aria-pressed="${isSeen}" aria-label="标记《${escapeHtml(art.titleZh)}》已看/书签" title="标记已看/书签">${bookmarkIconSvg()}</button>
+              </div>
+              ${art.titleEn && art.titleEn !== art.titleZh ? `<p class="art-title-en" title="${escapeHtml(art.titleEn)}">${escapeHtml(art.titleEn)}</p>` : ""}
+              <p class="art-meta">${escapeHtml(art.artist || "佚名")}${art.year ? ` · ${escapeHtml(art.year)}` : ""}</p>
+            </div>
+          </article>`;
+        });
+        html += `</div>`;
+      }
+
+      // Quiet museum exhibition index for copyrighted works without Commons image
+      if (withoutImages.length > 0) {
+        const labelText = withImages.length > 0 ? "馆藏索引（版权受限，点击查看官方链接）" : "";
+        html += `<div class="archive-index" ${withImages.length === 0 ? 'style="margin-top:0"' : ""}>
+          ${labelText ? `<p class="archive-index-label">${labelText}</p>` : ""}
+          <div class="index-list">`;
+        withoutImages.forEach((art) => {
+          const listIdx = currentVisibleList.length;
+          currentVisibleList.push(art);
+          const isSeen = seenSet.has(art.id);
+          const extUrl = art.sourceUrl || buildSearchUrls(art).googleArts;
+          html += `<article class="index-row ${isSeen ? "is-seen" : ""}" data-id="${escapeHtml(art.id)}">
             <span class="card-index">${escapeHtml(art.id)}</span>
-            <button type="button" class="card-seen-btn" data-toggle-seen="${escapeHtml(art.id)}" aria-pressed="${isSeen}" aria-label="标记《${escapeHtml(art.titleZh)}》已看/书签" title="标记已看/书签">${bookmarkIconSvg()}</button>
-          </div>
-          <div class="card-body">
-            <h3 class="art-title"><button type="button" class="art-title-btn" data-open-idx="${listIdx}">${escapeHtml(art.titleZh)}</button></h3>
-            ${art.titleEn && art.titleEn !== art.titleZh ? `<p class="art-title-en" title="${escapeHtml(art.titleEn)}">${escapeHtml(art.titleEn)}</p>` : ""}
-            <p class="art-meta">${escapeHtml(art.artist || "佚名")}${art.year ? ` · ${escapeHtml(art.year)}` : ""}</p>
-          </div>
-        </article>`;
-      });
+            <div class="index-row-main">
+              <button type="button" class="index-row-title" data-open-idx="${listIdx}">${escapeHtml(art.titleZh)}</button>
+              <span class="index-row-sub">${art.titleEn && art.titleEn !== art.titleZh ? `<em>${escapeHtml(art.titleEn)}</em> · ` : ""}${escapeHtml(art.artist || "佚名")}${art.year ? ` · ${escapeHtml(art.year)}` : ""}</span>
+            </div>
+            <div class="index-row-actions">
+              <button type="button" class="card-seen-btn" data-toggle-seen="${escapeHtml(art.id)}" aria-pressed="${isSeen}" aria-label="标记《${escapeHtml(art.titleZh)}》已看/书签" title="标记已看/书签">${bookmarkIconSvg()}</button>
+              <a class="index-ext" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener" title="前往馆藏页或检索">查看 ↗</a>
+            </div>
+          </article>`;
+        });
+        html += `</div></div>`;
+      }
 
-      html += `</div></section>`;
+      html += `</section>`;
     });
 
     if (!html) {
@@ -318,7 +345,7 @@
     saveSeen();
 
     const isSeen = seenSet.has(id);
-    const card = catalogEl.querySelector(`.art-card[data-id="${CSS.escape(id)}"]`);
+    const card = catalogEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
     if (card) {
       card.classList.toggle("is-seen", isSeen);
       const b = cardBtn || card.querySelector(".card-seen-btn");
@@ -332,29 +359,21 @@
     }
   }
 
-  // Lightbox zoom & drag-to-pan state
-  const MIN_ZOOM = 1;
-  const MAX_ZOOM = 4;
-  let lbZoom = 1;
+  // Lightbox simple 1x <-> 2x zoom & drag-to-pan state
+  let lbZoomed = false;
   let baseImgWidth = 0;
   let lbDidDrag = false;
   let panState = null;
 
-  function applyZoom(nextZoom, centerAnchor = true) {
+  function setLightboxZoom(zoomed) {
     const art = currentVisibleList[currentLbIndex];
     const img = lbMediaWrap.querySelector("img");
     if (!art || !img) return;
 
-    const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(nextZoom * 100) / 100));
-    const prevZoom = lbZoom;
-    lbZoom = clamped;
-    const isZoomed = lbZoom > 1.001;
+    lbZoomed = zoomed;
+    lbZoomBtn.setAttribute("aria-pressed", String(zoomed));
 
-    lbZoomReset.textContent = `${Math.round(lbZoom * 100)}%`;
-    lbZoomOut.disabled = lbZoom <= MIN_ZOOM;
-    lbZoomIn.disabled = lbZoom >= MAX_ZOOM;
-
-    if (!isZoomed) {
+    if (!zoomed) {
       lbStage.classList.remove("zoomed", "is-dragging");
       img.style.width = "";
       img.style.height = "";
@@ -363,49 +382,20 @@
       return;
     }
 
-    // Capture base rendered width when leaving 100%
-    if (prevZoom <= 1.001 || !baseImgWidth) {
-      baseImgWidth = img.getBoundingClientRect().width || img.naturalWidth || 600;
-    }
-
-    // Upgrade to full original image once zoomed in for crisp detail
+    baseImgWidth = img.getBoundingClientRect().width || img.naturalWidth || 600;
     if (art.commons?.fullUrl && img.src !== art.commons.fullUrl) {
       img.src = art.commons.fullUrl;
     }
 
-    // Keep current visual center stable while zooming
-    const prevScrollW = lbStage.scrollWidth || lbStage.clientWidth;
-    const prevScrollH = lbStage.scrollHeight || lbStage.clientHeight;
-    const ratioX = (lbStage.scrollLeft + lbStage.clientWidth / 2) / prevScrollW;
-    const ratioY = (lbStage.scrollTop + lbStage.clientHeight / 2) / prevScrollH;
-
     lbStage.classList.add("zoomed");
-    img.style.width = `${Math.round(baseImgWidth * lbZoom)}px`;
+    img.style.width = `${Math.round(baseImgWidth * 2)}px`;
     img.style.height = "auto";
 
     requestAnimationFrame(() => {
-      if (centerAnchor) {
-        lbStage.scrollLeft = Math.max(0, (lbStage.scrollWidth - lbStage.clientWidth) / 2);
-        lbStage.scrollTop = Math.max(0, (lbStage.scrollHeight - lbStage.clientHeight) / 2);
-      } else {
-        lbStage.scrollLeft = Math.max(0, lbStage.scrollWidth * ratioX - lbStage.clientWidth / 2);
-        lbStage.scrollTop = Math.max(0, lbStage.scrollHeight * ratioY - lbStage.clientHeight / 2);
-      }
+      lbStage.scrollLeft = Math.max(0, (lbStage.scrollWidth - lbStage.clientWidth) / 2);
+      lbStage.scrollTop = Math.max(0, (lbStage.scrollHeight - lbStage.clientHeight) / 2);
     });
   }
-
-  function stepZoom(delta) {
-    applyZoom(lbZoom + delta, lbZoom <= 1.001);
-  }
-
-  // Precise zoom via Ctrl/Cmd (or Alt) + scroll wheel (also supports trackpad pinch)
-  lbStage.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey && !e.metaKey && !e.altKey) return;
-    if (!lbMediaWrap.querySelector("img")) return;
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    applyZoom(lbZoom * factor, lbZoom <= 1.001);
-  }, { passive: false });
 
   lbStage.addEventListener("pointerdown", (e) => {
     if (!lbStage.classList.contains("zoomed")) return;
@@ -443,11 +433,9 @@
     currentLbIndex = idx;
     const art = currentVisibleList[idx];
     const hasImg = Boolean(art.commons && art.commons.imageUrl);
-    lbZoom = 1;
+    lbZoomed = false;
     baseImgWidth = 0;
-    lbZoomReset.textContent = "100%";
-    lbZoomOut.disabled = true;
-    lbZoomIn.disabled = false;
+    lbZoomBtn.setAttribute("aria-pressed", "false");
     lbStage.classList.remove("zoomed", "is-dragging");
     lbStage.scrollLeft = 0;
     lbStage.scrollTop = 0;
@@ -462,23 +450,23 @@
     lbSeenBtn.setAttribute("aria-pressed", String(seenSet.has(art.id)));
 
     if (hasImg) {
-      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击放大 / 还原；Ctrl/⌘+滚轮精准缩放；放大后可拖动">`;
+      lbMediaWrap.innerHTML = `<img src="${escapeHtml(art.commons.imageUrl)}" alt="${escapeHtml(art.titleZh)}" title="点击放大 / 还原；放大后可拖动">`;
       const img = lbMediaWrap.querySelector("img");
       img.addEventListener("click", () => {
         if (lbDidDrag) {
           lbDidDrag = false;
           return;
         }
-        applyZoom(lbZoom > 1.001 ? 1 : 2, true);
+        setLightboxZoom(!lbZoomed);
       });
-      lbZoomGroup.hidden = false;
+      lbZoomBtn.hidden = false;
     } else {
       lbMediaWrap.innerHTML = `<div class="lb-placard">
         <h2>${escapeHtml(art.titleZh)}</h2>
         <p>${escapeHtml(art.titleEn || "")}<br>${escapeHtml(art.artist || "")}${art.year ? ` (${escapeHtml(art.year)})` : ""}</p>
         <p style="margin-top:12px;font-size:12px;">出于版权合规考虑，本页仅直接展示 Wikimedia Commons 开放许可图片。请点击下方链接前往官方馆藏页、维基百科或 Google Arts &amp; Culture 查看。</p>
       </div>`;
-      lbZoomGroup.hidden = true;
+      lbZoomBtn.hidden = true;
     }
 
     const searchUrls = buildSearchUrls(art);
@@ -502,9 +490,29 @@
     lbNext.disabled = idx >= currentVisibleList.length - 1;
   }
 
+  // Immersive auto-hide chrome when idle inside lightbox
+  let idleTimer = null;
+  function wakeLightboxChrome() {
+    lightbox.classList.remove("is-immersive");
+    clearTimeout(idleTimer);
+    if (!lightbox.open) return;
+    const art = currentVisibleList[currentLbIndex];
+    if (!art?.commons?.imageUrl) return; // keep chrome visible for placard text
+    idleTimer = setTimeout(() => {
+      if (lightbox.open && !panState) {
+        lightbox.classList.add("is-immersive");
+      }
+    }, 1800);
+  }
+  lightbox.addEventListener("pointermove", wakeLightboxChrome);
+  lightbox.addEventListener("pointerdown", wakeLightboxChrome);
+  lightbox.addEventListener("keydown", wakeLightboxChrome);
+  lightbox.addEventListener("wheel", wakeLightboxChrome, { passive: true });
+
   function openLightbox(idx) {
     renderLightboxItem(idx);
     if (!lightbox.open) lightbox.showModal();
+    wakeLightboxChrome();
   }
 
   // Events
@@ -572,9 +580,9 @@
     const art = currentVisibleList[currentLbIndex];
     if (art) toggleSeen(art.id);
   });
-  lbZoomOut.addEventListener("click", () => stepZoom(-0.5));
-  lbZoomIn.addEventListener("click", () => stepZoom(0.5));
-  lbZoomReset.addEventListener("click", () => applyZoom(1, true));
+  lbZoomBtn.addEventListener("click", () => {
+    setLightboxZoom(!lbZoomed);
+  });
 
   lightbox.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" && currentLbIndex > 0) {
@@ -585,16 +593,7 @@
       renderLightboxItem(currentLbIndex + 1);
     } else if (e.code === "Space" && !e.target.closest("button, a, input")) {
       e.preventDefault();
-      applyZoom(lbZoom > 1.001 ? 1 : 2, true);
-    } else if (e.key === "+" || e.key === "=") {
-      e.preventDefault();
-      stepZoom(0.25);
-    } else if (e.key === "-" || e.key === "_") {
-      e.preventDefault();
-      stepZoom(-0.25);
-    } else if (e.key === "0") {
-      e.preventDefault();
-      applyZoom(1, true);
+      setLightboxZoom(!lbZoomed);
     } else if (e.key.toLowerCase() === "b") {
       const art = currentVisibleList[currentLbIndex];
       if (art) toggleSeen(art.id);
@@ -602,6 +601,8 @@
   });
 
   lightbox.addEventListener("close", () => {
+    clearTimeout(idleTimer);
+    lightbox.classList.remove("is-immersive");
     lightbox.returnValue = "";
   });
 
