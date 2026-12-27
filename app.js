@@ -2,6 +2,32 @@
   const data = window.ART150_DATA || [];
   const STORAGE_THEME = "art150_theme";
   const STORAGE_SEEN = "art150_seen";
+  const STORAGE_RAIL = "art150_rail_collapsed";
+
+  // Concise chapter names for clean sidebar navigation (no ellipsis truncation)
+  const SHORT_TITLES = {
+    0: "导论：你在看什么",
+    1: "泉，1917",
+    2: "前印象派",
+    3: "印象派",
+    4: "后印象派",
+    5: "塞尚：吾人之父",
+    6: "原始主义 / 野兽派",
+    7: "立体主义",
+    8: "未来主义",
+    9: "康定斯基与青骑士",
+    10: "至上主义 / 构成主义",
+    11: "新造型主义：网格",
+    12: "包豪斯",
+    13: "达达主义",
+    14: "超现实主义",
+    15: "抽象表现主义",
+    16: "波普艺术",
+    17: "观念与行为艺术",
+    18: "极简主义",
+    19: "后现代主义",
+    20: "今日艺术",
+  };
 
   // Build flat lookup list
   const flatArtworks = [];
@@ -14,7 +40,7 @@
   // State
   let activeFilter = "all";
   let searchQuery = "";
-  let activeChapter = null; // null = show all chapters
+  let activeChapter = null;
   let compactMode = false;
   let seenSet = new Set();
   let currentVisibleList = [];
@@ -50,20 +76,18 @@
   }
 
   // DOM refs
+  const appShell = document.getElementById("app-shell");
+  const sidebarToggleBtn = document.getElementById("sidebar-toggle-btn");
   const navDesktop = document.getElementById("chapter-nav-desktop");
   const navMobile = document.getElementById("chapter-nav-mobile");
   const drawer = document.getElementById("chapter-drawer");
-  const drawerOpenBtn = document.getElementById("drawer-open-btn");
   const catalogEl = document.getElementById("catalog-container");
   const searchInput = document.getElementById("search-input");
   const searchClear = document.getElementById("search-clear");
-  const resultCount = document.getElementById("result-count");
   const seenCountEl = document.getElementById("seen-count");
-  const totalCountEl = document.getElementById("total-count");
   const statTotal = document.getElementById("stat-total");
   const statCommons = document.getElementById("stat-commons");
   const statPlacard = document.getElementById("stat-placard");
-  const statChapters = document.getElementById("stat-chapters");
   const themeToggle = document.getElementById("theme-toggle");
   const densityToggle = document.getElementById("density-toggle");
   const brandHome = document.getElementById("brand-home");
@@ -85,6 +109,22 @@
   const lbSeenBtn = document.getElementById("lb-seen-btn");
   const lbZoomBtn = document.getElementById("lb-zoom-btn");
 
+  // Collapsible sidebar state init (desktop)
+  if (localStorage.getItem(STORAGE_RAIL) === "1") {
+    appShell.classList.add("rail-collapsed");
+    sidebarToggleBtn.setAttribute("aria-expanded", "false");
+  }
+
+  sidebarToggleBtn.addEventListener("click", () => {
+    if (window.innerWidth <= 900) {
+      drawer.showModal();
+    } else {
+      const collapsed = appShell.classList.toggle("rail-collapsed");
+      sidebarToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+      localStorage.setItem(STORAGE_RAIL, collapsed ? "1" : "0");
+    }
+  });
+
   function saveSeen() {
     try {
       localStorage.setItem(STORAGE_SEEN, JSON.stringify([...seenSet]));
@@ -94,12 +134,10 @@
 
   function updateStats() {
     const withImg = flatArtworks.filter((a) => a.commons && a.commons.imageUrl).length;
-    totalCountEl.textContent = flatArtworks.length;
-    seenCountEl.textContent = seenSet.size;
     statTotal.textContent = flatArtworks.length;
     statCommons.textContent = withImg;
     statPlacard.textContent = flatArtworks.length - withImg;
-    statChapters.textContent = data.length;
+    seenCountEl.textContent = seenSet.size;
   }
 
   function escapeHtml(str) {
@@ -124,15 +162,14 @@
     let html = `<button type="button" class="nav-item ${allActive}" data-chapter="all">
       <span class="nav-num">全</span>
       <span class="nav-title">全部章节</span>
-      <span class="nav-count">${flatArtworks.length}</span>
     </button>`;
 
     data.forEach((ch) => {
       const isAct = activeChapter === ch.chapter ? "active" : "";
-      html += `<button type="button" class="nav-item ${isAct}" data-chapter="${ch.chapter}">
+      const shortName = SHORT_TITLES[ch.chapter] || ch.title;
+      html += `<button type="button" class="nav-item ${isAct}" data-chapter="${ch.chapter}" title="${escapeHtml(ch.title)}">
         <span class="nav-num">${ch.chapter}</span>
-        <span class="nav-title" title="${escapeHtml(ch.title)}">${escapeHtml(ch.title)}</span>
-        <span class="nav-count">${ch.artworks.length}</span>
+        <span class="nav-title">${escapeHtml(shortName)}</span>
       </button>`;
     });
     target.innerHTML = html;
@@ -145,7 +182,7 @@
         renderNav(navMobile);
         renderGallery();
         if (drawer.open) drawer.close();
-        window.scrollTo({ top: activeChapter === null ? 0 : document.getElementById("gallery-main").offsetTop - 70, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
   }
@@ -165,7 +202,7 @@
   }
 
   function bookmarkIconSvg() {
-    return `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
+    return `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
   }
 
   function renderGallery() {
@@ -185,9 +222,8 @@
           <div class="chapter-heading-left">
             <span class="ch-badge">第 ${ch.chapter} 章</span>
             <h2>${escapeHtml(ch.title)}</h2>
-            ${ch.subtitle ? `<span class="ch-sub">${escapeHtml(ch.subtitle)}</span>` : ""}
           </div>
-          ${ch.years ? `<span class="ch-years">${escapeHtml(ch.years)} · ${matched.length} 件</span>` : `<span class="ch-years">${matched.length} 件</span>`}
+          ${ch.years ? `<span class="ch-years">${escapeHtml(ch.years)}</span>` : ""}
         </div>
         <div class="art-grid">`;
 
@@ -207,16 +243,10 @@
           }
         } else {
           mediaHtml = `<div class="placard">
-            <span class="placard-tag">馆藏展签</span>
-            <span class="placard-title">${escapeHtml(art.titleZh)}</span>
-            <span class="placard-note">Commons 暂无开放授权图</span>
+            ${art.year ? `<span class="placard-year">${escapeHtml(art.year)}</span>` : ""}
+            <span class="placard-note">版权受限 · 点开查看链接</span>
           </div>`;
         }
-
-        const primaryUrl = art.commons?.commonsPage || art.sourceUrl || buildSearchUrls(art).commons;
-        const badgeHtml = hasImg
-          ? `<span class="badge-commons">Commons · ${escapeHtml((art.commons.license || "开放许可").slice(0, 18))}</span>`
-          : `<span class="badge-link">版权/未收录</span>`;
 
         html += `<article class="art-card ${isSeen ? "is-seen" : ""}" data-id="${escapeHtml(art.id)}">
           <div class="card-media ${art.sensitive && hasImg ? "is-sensitive" : ""}" data-open-idx="${listIdx}" role="button" tabindex="0" aria-label="查看《${escapeHtml(art.titleZh)}》大图与详情">
@@ -229,10 +259,6 @@
             ${art.titleEn && art.titleEn !== art.titleZh ? `<p class="art-title-en" title="${escapeHtml(art.titleEn)}">${escapeHtml(art.titleEn)}</p>` : ""}
             <p class="art-meta">${escapeHtml(art.artist || "佚名")}${art.year ? ` · ${escapeHtml(art.year)}` : ""}</p>
           </div>
-          <footer class="art-footer">
-            ${badgeHtml}
-            <a class="footer-ext" href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener">${hasImg ? "原图页" : "去查看"} ↗</a>
-          </footer>
         </article>`;
       });
 
@@ -247,7 +273,6 @@
     }
 
     catalogEl.innerHTML = html;
-    resultCount.textContent = `当前显示 ${currentVisibleList.length} 件`;
 
     // Bind card interactions
     catalogEl.querySelectorAll("[data-open-idx]").forEach((el) => {
@@ -273,14 +298,12 @@
       });
     });
 
-    // Attach image error fallback so broken thumbnails turn into graceful placards
+    // Graceful fallback if a Wikimedia thumbnail fails to load
     catalogEl.querySelectorAll(".card-media img").forEach((img) => {
       img.addEventListener("error", () => {
-        const card = img.closest(".art-card");
-        const title = card?.querySelector(".art-title")?.textContent || "作品图片加载失败";
         const placeholder = document.createElement("div");
         placeholder.className = "placard";
-        placeholder.innerHTML = `<span class="placard-tag">加载失败</span><span class="placard-title">${escapeHtml(title)}</span><span class="placard-note">点击卡片打开原链接查看</span>`;
+        placeholder.innerHTML = `<span class="placard-note">加载失败 · 点开查看原链接</span>`;
         img.replaceWith(placeholder);
       }, { once: true });
     });
@@ -335,7 +358,6 @@
       lbZoomBtn.hidden = false;
     } else {
       lbMediaWrap.innerHTML = `<div class="lb-placard">
-        <span class="placard-tag">馆藏展签 · 暂无 Commons 授权图</span>
         <h2>${escapeHtml(art.titleZh)}</h2>
         <p>${escapeHtml(art.titleEn || "")}<br>${escapeHtml(art.artist || "")}${art.year ? ` (${escapeHtml(art.year)})` : ""}</p>
         <p style="margin-top:12px;font-size:12px;">出于版权合规考虑，本页仅直接展示 Wikimedia Commons 开放许可图片。请点击下方链接前往官方馆藏页、维基百科或 Google Arts &amp; Culture 查看。</p>
@@ -346,13 +368,13 @@
     const searchUrls = buildSearchUrls(art);
     const links = [];
     if (art.commons?.commonsPage) {
-      links.push(`<a href="${escapeHtml(art.commons.commonsPage)}" target="_blank" rel="noopener">Wikimedia Commons 原文件与许可 ↗</a>`);
+      links.push(`<a href="${escapeHtml(art.commons.commonsPage)}" target="_blank" rel="noopener">Wikimedia Commons 原文件 ↗</a>`);
     }
     if (art.commons?.fullUrl) {
-      links.push(`<a href="${escapeHtml(art.commons.fullUrl)}" target="_blank" rel="noopener">查看原始大图 ↗</a>`);
+      links.push(`<a href="${escapeHtml(art.commons.fullUrl)}" target="_blank" rel="noopener">原始大图 ↗</a>`);
     }
     if (art.sourceUrl) {
-      const label = art.sourceUrl.includes("wikipedia.org") ? "Wikipedia 条目" : "馆藏/参考页面";
+      const label = art.sourceUrl.includes("wikipedia.org") ? "Wikipedia" : "馆藏页面";
       links.push(`<a href="${escapeHtml(art.sourceUrl)}" target="_blank" rel="noopener">${label} ↗</a>`);
     }
     links.push(`<a href="${escapeHtml(searchUrls.commons)}" target="_blank" rel="noopener">Commons 搜索 ↗</a>`);
@@ -370,8 +392,6 @@
   }
 
   // Events
-  drawerOpenBtn.addEventListener("click", () => drawer.showModal());
-
   themeToggle.addEventListener("click", () => {
     const isDark = root.dataset.theme === "dark";
     if (isDark) {
@@ -445,7 +465,6 @@
     }
   });
 
-  // Keyboard shortcuts when lightbox is open
   lightbox.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" && currentLbIndex > 0) {
       e.preventDefault();
@@ -459,7 +478,6 @@
     }
   });
 
-  // Reset returnValue cleanly on close
   lightbox.addEventListener("close", () => {
     lightbox.returnValue = "";
   });
