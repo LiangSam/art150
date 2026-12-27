@@ -742,18 +742,24 @@ dialog::backdrop {
 .lightbox {
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  width: min(94vw, 1140px);
-  max-width: 1140px;
+  border-radius: 12px;
+  width: min(94vw, 1180px);
+  max-width: 1180px;
+  height: min(92dvh, 880px);
   max-height: 92dvh;
   background: var(--bg-elev);
   color: var(--ink);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
   overflow: hidden;
+  transition: background 0.35s ease, border-color 0.35s ease;
 }
 .lightbox[open] {
   display: grid;
-  grid-template-rows: auto minmax(260px, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.lightbox.is-immersive {
+  background: var(--mat);
+  border-color: transparent;
 }
 
 .lb-topbar {
@@ -778,8 +784,9 @@ dialog::backdrop {
 
 .lb-stage-shell {
   position: relative;
-  min-height: 300px;
-  max-height: 62dvh;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   background: var(--mat);
   overflow: hidden;
 }
@@ -789,8 +796,6 @@ dialog::backdrop {
   justify-content: center;
   width: 100%;
   height: 100%;
-  min-height: 300px;
-  max-height: 62dvh;
   overflow: hidden;
 }
 .lb-stage.zoomed {
@@ -808,16 +813,16 @@ dialog::backdrop {
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 18px 56px;
+  padding: 20px 64px;
 }
 .lb-media-wrap img {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
-  max-height: calc(62dvh - 36px);
-  width: auto;
-  height: auto;
+  max-height: 100%;
   object-fit: contain;
-  border-radius: 3px;
-  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.22);
+  border-radius: 0;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.2));
   cursor: zoom-in;
   -webkit-user-drag: none;
 }
@@ -833,6 +838,10 @@ dialog::backdrop {
 .lb-stage.zoomed .lb-media-wrap img {
   max-width: none;
   max-height: none;
+  width: auto;
+  height: auto;
+  filter: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
   cursor: grab;
   vertical-align: top;
 }

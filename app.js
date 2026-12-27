@@ -382,7 +382,10 @@
       return;
     }
 
-    baseImgWidth = img.getBoundingClientRect().width || img.naturalWidth || 600;
+    const rect = img.getBoundingClientRect();
+    const natRatio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
+    const fitWidth = Math.min(rect.width, rect.height * natRatio);
+    baseImgWidth = fitWidth || img.naturalWidth || 600;
     if (art.commons?.fullUrl && img.src !== art.commons.fullUrl) {
       img.src = art.commons.fullUrl;
     }
