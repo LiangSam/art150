@@ -514,14 +514,15 @@ dialog::backdrop {
   transform: scale(1.02);
 }
 
-/* Sensitive artwork thumbnail blur (unblurs on click into lightbox) */
+/* Sensitive artwork thumbnail blur (static on hover to avoid GPU re-blur jitter) */
 .card-media.is-sensitive img {
   filter: blur(22px) saturate(0.8);
-  transform: scale(1.06);
+  transform: scale(1.08);
+  transition: none;
 }
 .art-card:hover .card-media.is-sensitive img {
-  filter: blur(20px) saturate(0.85);
-  transform: scale(1.06);
+  filter: blur(22px) saturate(0.8);
+  transform: scale(1.08);
 }
 .sensitive-mask {
   position: absolute;
