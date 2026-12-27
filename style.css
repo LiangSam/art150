@@ -109,17 +109,10 @@ a:hover {
 .brand:hover { text-decoration: none; }
 
 .brand-mark {
-  display: inline-grid;
-  place-items: center;
+  display: block;
   width: 30px;
   height: 30px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--bg);
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 12.5px;
-  letter-spacing: -0.03em;
+  border-radius: 7px;
   flex-shrink: 0;
 }
 
